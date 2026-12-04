@@ -3,6 +3,10 @@
 # forge is origin and its CI token cannot push to protected main. A failed
 # rate fetch fails the deploy, which leaves the previous deployment and its
 # rate live.
+#
+# CodeFloe runs this same file from its copy. Its Pages has no deploy action and
+# serves whatever the `pages` branch holds, so there the assembled site is
+# pushed to that branch instead.
 name: Pages
 
 on:
@@ -54,10 +58,22 @@ jobs:
           mkdir _site
           git ls-files -z -- ':!:.*' ':!:scripts' ':!:*.md' ':!:package.json' | xargs -0 cp --parents -t _site
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.server_url == 'https://github.com'
+      - name: Push the site to the pages branch
+        if: github.event_name != 'pull_request' && github.server_url != 'https://github.com'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd _site
+          git init -q -b pages
+          git add -A
+          git -c user.name=pages -c user.email=pages@codefloe.invalid commit -q -m "Deploy $GITHUB_SHA"
+          host=${GITHUB_SERVER_URL#https://}
+          git push -q --force "https://x-access-token:$TOKEN@$host/$GITHUB_REPOSITORY.git" pages
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.server_url == 'https://github.com'
     needs: build
     runs-on: ubuntu-latest
     permissions:
