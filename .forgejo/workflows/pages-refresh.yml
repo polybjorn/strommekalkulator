@@ -1,0 +1,31 @@
+# Rebuilds CodeFloe Pages on the 1st of each month so the site's EUR/NOK rate
+# moves, as pages.yml's schedule does on GitHub. Pushes to main deploy from
+# ci.yml's codefloe-sync job, after the checks.
+name: Pages refresh
+
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  codefloe-pages:
+    runs-on: docker
+    timeout-minutes: 10
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Build the site with the current rate
+        run: bash scripts/build-site.sh "${RUNNER_TEMP:-/tmp}/site"
+      - name: Push the site to CodeFloe Pages
+        env:
+          DEPLOY_KEY: ${{ secrets.CODEFLOE_DEPLOY_KEY }}
+        run: bash scripts/push-codefloe-pages.sh "${RUNNER_TEMP:-/tmp}/site"

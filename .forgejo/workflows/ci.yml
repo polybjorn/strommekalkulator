@@ -210,7 +210,9 @@ jobs:
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
 
   # The CodeFloe Pages pilot, a job of its own so a CodeFloe outage leaves
-  # the GitHub sync, which still serves the live site, green.
+  # the GitHub sync, which still serves the live site, green. The site is built
+  # here, not by CodeFloe, for the reason in scripts/push-codefloe-pages.sh;
+  # pages-refresh.yml rebuilds it monthly for the rate.
   codefloe-sync:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [attribution, prose, validate, app-check, site-audit]
@@ -232,3 +234,9 @@ jobs:
           REPO: polybjorn/strommekalkulator
           REF: refs/heads/main
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
+      - name: Build the site with the current rate
+        run: bash scripts/build-site.sh "${RUNNER_TEMP:-/tmp}/site"
+      - name: Push the site to CodeFloe Pages
+        env:
+          DEPLOY_KEY: ${{ secrets.CODEFLOE_DEPLOY_KEY }}
+        run: bash scripts/push-codefloe-pages.sh "${RUNNER_TEMP:-/tmp}/site"
