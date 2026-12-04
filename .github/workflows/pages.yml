@@ -1,14 +1,11 @@
-# Pages deploys from this workflow rather than from the branch so that the
-# month's EUR/NOK rate is fetched at deploy time instead of committed; why, and
-# what a failed fetch does, is in scripts/build-site.sh.
+# GitHub Pages now only redirects to CodeFloe Pages, which serves the site, so
+# links and search results that still point here keep working until the repo
+# is deleted.
 name: Pages
 
 on:
   push:
     branches: [main]
-  pull_request:
-  schedule:
-    - cron: '0 6 1 * *'
   workflow_dispatch:
 
 permissions:
@@ -23,19 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      - run: node scripts/validate.mjs
-
-      - name: Build the site with the current rate
-        if: github.event_name != 'pull_request'
-        run: bash scripts/build-site.sh _site
+      - name: Assemble the redirect
+        run: |
+          mkdir _site
+          cp .github/pages-redirect.html _site/index.html
+          cp .github/pages-redirect.html _site/404.html
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
 
   deploy:
-    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:

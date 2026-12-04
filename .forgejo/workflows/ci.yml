@@ -1,7 +1,7 @@
-# The forge is origin and GitHub and CodeFloe are fast-forward copies with the
-# full history, because each serves the site with its own Pages. Nothing is
-# forced, so a commit made on either stops that sync until it is pulled into
-# the forge.
+# The forge is origin and CodeFloe is a fast-forward copy with the full
+# history; its Pages serves the site. GitHub gets the same copy only until it is
+# archived, and its Pages now redirects to CodeFloe. Nothing is forced, so a
+# commit made on either stops that sync until it is pulled into the forge.
 #
 # ci-actions is cloned through $GITHUB_SERVER_URL and its scripts run directly,
 # not through `uses:`. That form needs the CI host written out, this file goes
@@ -136,7 +136,7 @@ jobs:
             echo run=true >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Served files are what pages.yml copies; this workflow counts too.
+          # Served files are what build-site.sh copies; this workflow counts too.
           changed=$(git diff --name-only "$range" \
             | grep -E '^\.forgejo/workflows/ci\.yml$|^[^.]' \
             | grep -vE '^(scripts/|package\.json$)|\.md$' || true)
@@ -147,7 +147,7 @@ jobs:
             echo "no served file changed in $range"
             echo run=false >> "$GITHUB_OUTPUT"
           fi
-      - name: Assemble the site as pages.yml does
+      - name: Assemble the site as build-site.sh does
         if: steps.scope.outputs.run == 'true'
         run: |
           mkdir _site
@@ -163,7 +163,7 @@ jobs:
         env:
           DIR: _site
           BASE: /strommekalkulator/
-          ORIGIN: https://polybjorn.github.io
+          ORIGIN: https://polybjorn.codefloe.page
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/site-audit/run.sh"
 
   # Gates a PR's commits against the denylist before merge, while a hit is
@@ -209,8 +209,7 @@ jobs:
           REF: refs/heads/main
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
 
-  # The CodeFloe Pages pilot, a job of its own so a CodeFloe outage leaves
-  # the GitHub sync, which still serves the live site, green. The site is built
+  # The site is built
   # here, not by CodeFloe, for the reason in scripts/push-codefloe-pages.sh;
   # pages-refresh.yml rebuilds it monthly for the rate.
   codefloe-sync:

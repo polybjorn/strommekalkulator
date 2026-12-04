@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Assembles the served site into $1 with the current EUR/NOK rate, for GitHub
-# Pages (pages.yml) and CodeFloe Pages (the forge CI) alike. The rate is fetched
+# Assembles the served site into $1 with the current EUR/NOK rate, for CodeFloe
+# Pages, which the forge CI pushes it to. The rate is fetched
 # here rather than committed because the forge's CI token cannot push to
 # protected main; a failed fetch fails the build, which leaves the previous
 # deployment and its rate live.

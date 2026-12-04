@@ -1,5 +1,5 @@
 # Rebuilds CodeFloe Pages on the 1st of each month so the site's EUR/NOK rate
-# moves, as pages.yml's schedule does on GitHub. Pushes to main deploy from
+# moves. Pushes to main deploy from
 # ci.yml's codefloe-sync job, after the checks.
 name: Pages refresh
 
