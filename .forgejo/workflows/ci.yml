@@ -1,11 +1,10 @@
 # The forge is origin and CodeFloe is a fast-forward copy with the full
-# history; its Pages serves the site. GitHub gets the same copy only until it is
-# archived, and its Pages now redirects to CodeFloe. Nothing is forced, so a
-# commit made on either stops that sync until it is pulled into the forge.
+# history; its Pages serves the site. Nothing is forced, so a commit made on
+# CodeFloe stops the sync until it is pulled into the forge.
 #
 # ci-actions is cloned through $GITHUB_SERVER_URL and its scripts run directly,
 # not through `uses:`. That form needs the CI host written out, this file goes
-# to GitHub with the history, and the denylist gate refuses the host name.
+# to CodeFloe with the history, and the denylist gate refuses the host name.
 name: CI
 
 on:
@@ -35,7 +34,7 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           BEFORE: ${{ github.event.before }}
-          # Commits sync to GitHub, where a forge issue ref names another issue
+          # Commits sync to CodeFloe, where a forge issue ref names another issue
           # or none. `Closes #N` goes in the PR description instead.
           NO_FORGE_REFS: "true"
         run: GITHUB_ACTION_PATH="${RUNNER_TEMP:-/tmp}/ci-actions/attribution" bash "${RUNNER_TEMP:-/tmp}/ci-actions/attribution/run.sh"
@@ -72,7 +71,7 @@ jobs:
       - run: node scripts/validate.mjs
 
   # ui-foundation's checks, through app_check.py rather than its app-check
-  # action: this file syncs to GitHub, so it cannot name the forge-only action.
+  # action: this file syncs to CodeFloe, so it cannot name the forge-only action.
   # The tag comes from the first line of ui.css, so vendoring a new copy moves
   # the tools in the same commit.
   app-check:
@@ -187,27 +186,6 @@ jobs:
           DENYLIST: ${{ secrets.DEPLOY_DENYLIST }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/commit-gate/commit-gate.sh"
-
-  github-sync:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [attribution, prose, validate, app-check, site-audit]
-    runs-on: docker
-    timeout-minutes: 10
-    steps:
-      - name: Fetch ci-actions
-        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
-      - name: Checkout
-        env:
-          TOKEN: ${{ github.token }}
-          DEPTH: "0"
-        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
-      - name: Push to GitHub
-        env:
-          DEPLOY_KEY: ${{ secrets.PUBLISH_DEPLOY_KEY }}
-          DENYLIST: ${{ secrets.DEPLOY_DENYLIST }}
-          REPO: polybjorn/strommekalkulator
-          REF: refs/heads/main
-        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
 
   # The site is built
   # here, not by CodeFloe, for the reason in scripts/push-codefloe-pages.sh;
