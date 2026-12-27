@@ -72,6 +72,30 @@ jobs:
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
       - run: node scripts/validate.mjs
 
+  # A manual run has no commit to compare with, so it lists every finding and
+  # fails on none.
+  static:
+    runs-on: semgrep
+    timeout-minutes: 10
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      # Full history, because the baseline has to be in the clone: a push can
+      # carry any number of commits, and a pull request can sit behind main.
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+          DEPTH: "0"
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Self-test the gate
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/semgrep-scan/selftest.sh"
+      - name: Scan for new findings
+        env:
+          RULESETS: javascript
+          FAIL_ON: ${{ github.event_name == 'workflow_dispatch' && 'none' || 'new' }}
+          BASELINE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/semgrep-scan/scan.sh"
+
   # ui-foundation's checks, through app_check.py rather than its app-check
   # action: this file syncs to CodeFloe, so it cannot name the forge-only action.
   # The tag comes from the first line of ui.css, so vendoring a new copy moves
@@ -191,7 +215,7 @@ jobs:
 
   github-sync:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [attribution, prose, validate, app-check, site-audit]
+    needs: [attribution, prose, validate, static, app-check, site-audit]
     runs-on: docker
     timeout-minutes: 10
     steps:
@@ -215,7 +239,7 @@ jobs:
   # pages-refresh.yml rebuilds it monthly for the rate.
   codefloe-sync:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [attribution, prose, validate, app-check, site-audit]
+    needs: [attribution, prose, validate, static, app-check, site-audit]
     runs-on: docker
     timeout-minutes: 10
     steps:
